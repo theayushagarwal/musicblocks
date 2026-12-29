@@ -1725,6 +1725,28 @@ describe("doBezier, doClearMedia, doClear and doScrollXY", () => {
         expect(mockTurtle.ctx.stroke).toHaveBeenCalled();
     });
 
+    test("Forward drawn in parts inside a fill keeps one path for the whole shape", () => {
+        const ctx = mockTurtle.ctx;
+        painter.doStartFill();
+        // A Note block draws each Forward in parts.
+        for (let side = 0; side < 3; side++) {
+            for (const part of ["first", "middle", "last"]) {
+                painter.doForward(30, part, 90);
+            }
+            painter.doRight(120);
+        }
+        painter.doEndFill();
+
+        // Only doStartFill starts a path, and only doEndFill fills it.
+        expect(ctx.beginPath).toHaveBeenCalledTimes(1);
+        expect(ctx.lineTo).toHaveBeenCalledTimes(9);
+        expect(ctx.stroke).toHaveBeenCalledTimes(9);
+        expect(ctx.fill).toHaveBeenCalledTimes(1);
+        expect(ctx.fill.mock.invocationCallOrder[0]).toBeGreaterThan(
+            ctx.lineTo.mock.invocationCallOrder[8]
+        );
+    });
+
     test("doBezier with penUp", () => {
         painter._penDown = false;
         painter.doBezier(100, 100);
