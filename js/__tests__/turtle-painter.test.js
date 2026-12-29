@@ -1239,6 +1239,24 @@ describe("Fill and hollow state", () => {
         expect(mockTurtle.ctx.beginPath).toHaveBeenCalled();
     });
 
+    test.each([
+        ["in one go", [undefined]],
+        ["in parts", ["first", "middle", "last"]]
+    ])("a fill starts at the mouse, so its first side is drawn %s", (_, parts) => {
+        const ctx = mockTurtle.ctx;
+        const path = [];
+        ctx.beginPath.mockImplementation(() => path.push("begin"));
+        ctx.moveTo.mockImplementation((x, y) => path.push([x, y]));
+        ctx.lineTo.mockImplementation((x, y) => path.push([x, y]));
+        const { x, y } = mockTurtle.container;
+
+        painter.doStartFill();
+        parts.forEach(part => painter.doForward(30, part));
+
+        expect(path.slice(0, 2)).toEqual(["begin", [x, y]]);
+        expect(path).toHaveLength(2 + parts.length);
+    });
+
     test("doEndFill should set fillState to false and call fill/closePath", () => {
         painter.doStartFill();
         painter.doEndFill();
@@ -1723,6 +1741,28 @@ describe("doBezier, doClearMedia, doClear and doScrollXY", () => {
         expect(mockTurtle.ctx.beginPath).not.toHaveBeenCalled();
         expect(mockTurtle.ctx.closePath).not.toHaveBeenCalled();
         expect(mockTurtle.ctx.stroke).toHaveBeenCalled();
+    });
+
+    test("Forward drawn in parts inside a fill keeps one path for the whole shape", () => {
+        const ctx = mockTurtle.ctx;
+        painter.doStartFill();
+        // A Note block draws each Forward in parts.
+        for (let side = 0; side < 3; side++) {
+            for (const part of ["first", "middle", "last"]) {
+                painter.doForward(30, part, 90);
+            }
+            painter.doRight(120);
+        }
+        painter.doEndFill();
+
+        // Only doStartFill starts a path, and only doEndFill fills it.
+        expect(ctx.beginPath).toHaveBeenCalledTimes(1);
+        expect(ctx.lineTo).toHaveBeenCalledTimes(9);
+        expect(ctx.stroke).toHaveBeenCalledTimes(9);
+        expect(ctx.fill).toHaveBeenCalledTimes(1);
+        expect(ctx.fill.mock.invocationCallOrder[0]).toBeGreaterThan(
+            ctx.lineTo.mock.invocationCallOrder[8]
+        );
     });
 
     test("doBezier with penUp", () => {

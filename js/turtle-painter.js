@@ -423,8 +423,10 @@ class Painter {
             this.turtle.ctx.moveTo(nx, ny);
         } else if (this._penDown) {
             const capAngleRadians = (this.turtle.orientation * Math.PI) / 180.0;
+            // A fill needs every segment in one path, so it can't be drawn part by part.
+            const drawPart = linePart && !this._fillState;
 
-            if (linePart) {
+            if (drawPart) {
                 if (this.turtle.ctx.lineCap !== "butt") {
                     this.turtle.ctx.lineCap = "butt";
                 }
@@ -471,7 +473,7 @@ class Painter {
             const nxScaled = nx * turtlesScale;
             const nyScaled = ny * turtlesScale;
             this._svgOutput += nxScaled + "," + nyScaled + " ";
-            if (!linePart) this.turtle.ctx.stroke();
+            if (!drawPart) this.turtle.ctx.stroke();
             if (!this._fillState) {
                 this.turtle.ctx.closePath();
             }
@@ -1878,6 +1880,7 @@ class Painter {
         /// Start tracking points here
         this.closeSVG();
         this.turtle.ctx.beginPath();
+        this.turtle.ctx.moveTo(this.turtle.container.x, this.turtle.container.y);
         this._fillState = true;
     }
 
